@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora de Pizza</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f0d0b;
+    --surface: #1a1712;
+    --card: #221f1a;
+    --border: #2e2b25;
+    --orange: #e8622a;
+    --orange-light: #f0845a;
+    --cream: #f5eedf;
+    --muted: #7a7060;
+    --green: #4caf7d;
+    --red: #e05252;
+    --text: #f0e8d8;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: radial-gradient(circle at 20% 20%, rgba(232,98,42,0.06) 0%, transparent 50%),
+                      radial-gradient(circle at 80% 80%, rgba(232,98,42,0.04) 0%, transparent 50%);
+    pointer-events: none;
+  }
+
+  header {
+    text-align: center;
+    padding: 3rem 1rem 1.5rem;
+    position: relative;
+  }
+
+  .pizza-emoji {
+    font-size: 3.5rem;
+    display: block;
+    margin-bottom: 0.5rem;
+    animation: spin-slow 20s linear infinite;
+  }
+
+  @keyframes spin-slow {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.2rem, 6vw, 3.8rem);
+    font-weight: 900;
+    color: var(--cream);
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+
+  h1 span {
+    color: var(--orange);
+  }
+
+  .subtitle {
+    color: var(--muted);
+    margin-top: 0.6rem;
+    font-size: 1rem;
+    font-weight: 400;
+  }
+
+  /* Main grid */
+  .main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 1rem 1.5rem 4rem;
+  }
+
+  .cards-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+
+  @media (max-width: 620px) {
+    .cards-grid { grid-template-columns: 1fr; }
+  }
+
+  /* Pizza card */
+  .pizza-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 1.75rem;
+    position: relative;
+    transition: border-color 0.3s;
+  }
+
+  .pizza-card:focus-within {
+    border-color: var(--orange);
+  }
+
+  .pizza-card.winner {
+    border-color: var(--green);
+    box-shadow: 0 0 0 1px var(--green);
+  }
+
+  .pizza-card.loser {
+    border-color: var(--border);
+    opacity: 0.85;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+  }
+
+  .card-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--cream);
+  }
+
+  .badge {
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 100px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+
+  .badge.winner-badge {
+    background: rgba(76,175,125,0.15);
+    color: var(--green);
+    border: 1px solid rgba(76,175,125,0.3);
+    opacity: 1;
+  }
+
+  .badge.loser-badge {
+    background: rgba(224,82,82,0.12);
+    color: var(--red);
+    border: 1px solid rgba(224,82,82,0.25);
+    opacity: 1;
+  }
+
+  /* Pizza circle visual */
+  .pizza-visual {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 140px;
+    margin-bottom: 1.5rem;
+    position: relative;
+  }
+
+  .pizza-circle {
+    background: radial-gradient(circle at 35% 35%, #c8832a, #8b4513);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
+    transition: width 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
+                height 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    position: relative;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+  }
+
+  .pizza-circle::after {
+    content: '';
+    position: absolute;
+    inset: 8px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.08), transparent);
+  }
+
+  /* Inputs */
+  .field {
+    margin-bottom: 1rem;
+  }
+
+  .field label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--muted);
+    margin-bottom: 0.4rem;
+  }
+
+  .input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .prefix, .suffix {
+    position: absolute;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.9rem;
+    color: var(--muted);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .prefix { left: 12px; }
+  .suffix { right: 12px; }
+
+  input[type="number"] {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.7rem 2.4rem 0.7rem 2rem;
+    color: var(--cream);
+    font-family: 'DM Mono', monospace;
+    font-size: 1rem;
+    font-weight: 500;
+    transition: border-color 0.2s;
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  input[type="number"]:focus {
+    outline: none;
+    border-color: var(--orange);
+  }
+
+  /* Stat row */
+  .stat-row {
+    margin-top: 1.25rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  .stat-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .stat-value {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--orange);
+    transition: color 0.3s;
+  }
+
+  .stat-value.best {
+    color: var(--green);
+  }
+
+  /* Verdict */
+  .verdict {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 2rem;
+    text-align: center;
+    transition: all 0.4s;
+    min-height: 120px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+  }
+
+  .verdict.has-result {
+    border-color: var(--green);
+    background: linear-gradient(135deg, var(--card), rgba(76,175,125,0.05));
+  }
+
+  .verdict.equal {
+    border-color: var(--orange);
+    background: linear-gradient(135deg, var(--card), rgba(232,98,42,0.05));
+  }
+
+  .verdict-icon {
+    font-size: 2.5rem;
+    line-height: 1;
+  }
+
+  .verdict-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--cream);
+    line-height: 1.2;
+  }
+
+  .verdict-detail {
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  .verdict-detail strong {
+    color: var(--green);
+    font-weight: 600;
+  }
+
+  /* Footer */
+  footer {
+    text-align: center;
+    padding: 2rem;
+    color: var(--muted);
+    font-size: 0.8rem;
+    border-top: 1px solid var(--border);
+  }
+
+  footer a { color: var(--orange); text-decoration: none; }
+
+  /* Range slider for diameter */
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 4px;
+    background: var(--border);
+    outline: none;
+    margin-top: 0.5rem;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--orange);
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+
+  input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.2);
+  }
+
+  .range-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-top: 0.3rem;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .diam-display {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+    color: var(--orange-light);
+    text-align: right;
+    font-weight: 500;
+  }
+
+  /* Crust toggle */
+  .crust-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 0.85rem 1.25rem;
+  }
+
+  .toggle-track {
+    position: relative;
+    width: 40px;
+    height: 22px;
+    flex-shrink: 0;
+  }
+
+  .toggle-track input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+    position: absolute;
+  }
+
+  .toggle-slider {
+    position: absolute;
+    inset: 0;
+    background: var(--border);
+    border-radius: 22px;
+    cursor: pointer;
+    transition: background 0.25s;
+  }
+
+  .toggle-slider::before {
+    content: '';
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    left: 3px;
+    top: 3px;
+    background: var(--muted);
+    border-radius: 50%;
+    transition: transform 0.25s, background 0.25s;
+  }
+
+  .toggle-track input:checked + .toggle-slider {
+    background: rgba(232,98,42,0.25);
+    border: 1px solid var(--orange);
+  }
+
+  .toggle-track input:checked + .toggle-slider::before {
+    transform: translateX(18px);
+    background: var(--orange);
+  }
+
+  .crust-label {
+    font-size: 0.85rem;
+    color: var(--muted);
+    line-height: 1.4;
+    transition: color 0.25s;
+  }
+
+  .crust-label strong {
+    display: block;
+    color: var(--text);
+    font-weight: 500;
+    font-size: 0.9rem;
+  }
+
+  .crust-label .crust-hint {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+    transition: color 0.25s;
+  }
+
+  .crust-toggle.active .crust-label strong {
+    color: var(--orange-light);
+  }
+
+  .crust-toggle.active .crust-label .crust-hint {
+    color: var(--orange);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="pizza-emoji">🍕</span>
+  <h1>Qual pizza <span>vale mais?</span></h1>
+  <p class="subtitle">Compare o custo por cm² e descubra o melhor negócio</p>
+</header>
+
+<main class="main">
+  <div class="cards-grid">
+
+    <!-- Pizza 1 -->
+    <div class="pizza-card" id="card1">
+      <div class="card-header">
+        <span class="card-title">Pizza 1</span>
+        <span class="badge" id="badge1"></span>
+      </div>
+
+      <div class="pizza-visual">
+        <div class="pizza-circle" id="circle1">🍕</div>
+      </div>
+
+      <div class="field">
+        <label>Quantidade</label>
+        <div class="input-wrap">
+          <span class="prefix">#</span>
+          <input type="number" id="qty1" value="1" min="1" max="99" step="1">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Preço total</label>
+        <div class="input-wrap">
+          <span class="prefix">R$</span>
+          <input type="number" id="price1" value="200" min="0.01" step="0.01">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Diâmetro — <span class="diam-display" id="diam1-disp">40 cm</span></label>
+        <input type="range" id="diam1" min="10" max="60" value="40" step="1">
+        <div class="range-labels"><span>10cm</span><span>60cm</span></div>
+      </div>
+
+      <div class="stat-row">
+        <span class="stat-label">Preço por cm²</span>
+        <span class="stat-value" id="ppc1">—</span>
+      </div>
+    </div>
+
+    <!-- Pizza 2 -->
+    <div class="pizza-card" id="card2">
+      <div class="card-header">
+        <span class="card-title">Pizza 2</span>
+        <span class="badge" id="badge2"></span>
+      </div>
+
+      <div class="pizza-visual">
+        <div class="pizza-circle" id="circle2">🍕</div>
+      </div>
+
+      <div class="field">
+        <label>Quantidade</label>
+        <div class="input-wrap">
+          <span class="prefix">#</span>
+          <input type="number" id="qty2" value="1" min="1" max="99" step="1">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Preço total</label>
+        <div class="input-wrap">
+          <span class="prefix">R$</span>
+          <input type="number" id="price2" value="80" min="0.01" step="0.01">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Diâmetro — <span class="diam-display" id="diam2-disp">20 cm</span></label>
+        <input type="range" id="diam2" min="10" max="60" value="20" step="1">
+        <div class="range-labels"><span>10cm</span><span>60cm</span></div>
+      </div>
+
+      <div class="stat-row">
+        <span class="stat-label">Preço por cm²</span>
+        <span class="stat-value" id="ppc2">—</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Crust toggle -->
+  <label class="crust-toggle" id="crustToggle">
+    <div class="toggle-track">
+      <input type="checkbox" id="ignoreCrust">
+      <span class="toggle-slider"></span>
+    </div>
+    <div class="crust-label">
+      <strong>Ignorar borda</strong>
+      <span class="crust-hint" id="crustHint">desligado — usando diâmetro total</span>
+    </div>
+  </label>
+
+  <!-- Verdict -->
+  <div class="verdict" id="verdict">
+    <span class="verdict-icon" id="verdict-icon">🤔</span>
+    <span class="verdict-title" id="verdict-title">Preencha os dados acima</span>
+    <span class="verdict-detail" id="verdict-detail">e descubra qual pizza vale mais</span>
+  </div>
+</main>
+
+<footer>
+  Calculadora de pizza &mdash; feita com 🍕 &amp; matemática
+</footer>
+
+<script>
+  const ids = {
+    qty: ['qty1', 'qty2'],
+    price: ['price1', 'price2'],
+    diam: ['diam1', 'diam2'],
+    diamDisp: ['diam1-disp', 'diam2-disp'],
+    circle: ['circle1', 'circle2'],
+    ppc: ['ppc1', 'ppc2'],
+    card: ['card1', 'card2'],
+    badge: ['badge1', 'badge2']
+  };
+
+  function calcArea(d) {
+    return Math.PI * Math.pow(d / 2, 2);
+  }
+
+  function circleSizePx(diam) {
+    const minPx = 50, maxPx = 120, minDiam = 10, maxDiam = 60;
+    return minPx + ((diam - minDiam) / (maxDiam - minDiam)) * (maxPx - minPx);
+  }
+
+  function update() {
+    const ignoreCrust = document.getElementById('ignoreCrust').checked;
+    const crustToggle = document.getElementById('crustToggle');
+    const crustHint = document.getElementById('crustHint');
+    const CRUST_CM = 2;
+
+    crustToggle.classList.toggle('active', ignoreCrust);
+    crustHint.textContent = ignoreCrust
+      ? `ligado — subtraindo ${CRUST_CM}cm de borda`
+      : 'desligado — usando diâmetro total';
+
+    const qty = ids.qty.map(id => Math.max(1, parseFloat(document.getElementById(id).value) || 1));
+    const price = ids.price.map(id => parseFloat(document.getElementById(id).value) || 0);
+    const diam = ids.diam.map(id => parseFloat(document.getElementById(id).value) || 1);
+
+    // Update diameter display
+    diam.forEach((d, i) => {
+      const effD = ignoreCrust ? Math.max(1, d - CRUST_CM) : d;
+      document.getElementById(ids.diamDisp[i]).textContent =
+        ignoreCrust ? `${d} cm (−${CRUST_CM} borda)` : `${d} cm`;
+      const px = circleSizePx(d);
+      document.getElementById(ids.circle[i]).style.width = px + 'px';
+      document.getElementById(ids.circle[i]).style.height = px + 'px';
+    });
+
+    const ppc = [0, 1].map(i => {
+      const effectiveDiam = ignoreCrust ? Math.max(1, diam[i] - CRUST_CM) : diam[i];
+      const totalArea = calcArea(effectiveDiam) * qty[i];
+      return price[i] / totalArea;
+    });
+
+    // Update ppc displays
+    ppc.forEach((v, i) => {
+      document.getElementById(ids.ppc[i]).textContent = isFinite(v) ? 'R$ ' + v.toFixed(4) : '—';
+    });
+
+    // Verdict
+    const card = ids.card.map(id => document.getElementById(id));
+    const badge = ids.badge.map(id => document.getElementById(id));
+    const ppcEl = ids.ppc.map(id => document.getElementById(id));
+    const verdict = document.getElementById('verdict');
+    const verdictIcon = document.getElementById('verdict-icon');
+    const verdictTitle = document.getElementById('verdict-title');
+    const verdictDetail = document.getElementById('verdict-detail');
+
+    // Reset
+    card.forEach(c => { c.classList.remove('winner', 'loser'); });
+    badge.forEach(b => { b.className = 'badge'; b.textContent = ''; });
+    ppcEl.forEach(el => el.classList.remove('best'));
+    verdict.classList.remove('has-result', 'equal');
+
+    if (!isFinite(ppc[0]) || !isFinite(ppc[1])) return;
+
+    const diff = Math.abs(ppc[0] - ppc[1]);
+    const avg = (ppc[0] + ppc[1]) / 2;
+    const pctDiff = (diff / Math.max(ppc[0], ppc[1]) * 100);
+
+    if (diff < 0.0001) {
+      verdict.classList.add('equal');
+      verdictIcon.textContent = '⚖️';
+      verdictTitle.textContent = 'Elas custam o mesmo!';
+      verdictDetail.textContent = 'Preço por cm² idêntico nas duas pizzas.';
+    } else {
+      const winnerIdx = ppc[0] < ppc[1] ? 0 : 1;
+      const loserIdx = 1 - winnerIdx;
+      const winnerNum = winnerIdx + 1;
+
+      card[winnerIdx].classList.add('winner');
+      card[loserIdx].classList.add('loser');
+      ppcEl[winnerIdx].classList.add('best');
+
+      badge[winnerIdx].className = 'badge winner-badge';
+      badge[winnerIdx].textContent = '✓ Melhor negócio';
+      badge[loserIdx].className = 'badge loser-badge';
+      badge[loserIdx].textContent = 'Mais cara por cm²';
+
+      verdict.classList.add('has-result');
+      verdictIcon.textContent = '🏆';
+      verdictTitle.textContent = `Pizza ${winnerNum} é o melhor negócio!`;
+      verdictDetail.innerHTML = `<strong>${pctDiff.toFixed(1)}% mais barata</strong> por cm² que a outra opção`;
+    }
+  }
+
+  // Bind all inputs
+  ['qty1','qty2','price1','price2'].forEach(id => {
+    document.getElementById(id).addEventListener('input', update);
+  });
+
+  ['diam1','diam2'].forEach(id => {
+    document.getElementById(id).addEventListener('input', update);
+  });
+
+  document.getElementById('ignoreCrust').addEventListener('change', update);
+
+  // Initial calculation
+  update();
+</script>
+</body>
+</html>
